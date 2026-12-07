@@ -27,6 +27,12 @@ int main() {
   queue({20, 24}); CHECK(readDistanceAvg(2) == 22);
   queue({20, -1}); CHECK(readDistanceAvg(2) == 20);
   queue({-1, 45}); CHECK(readDistanceAvg(2) == NONE);
+  // An echo from past MAX_DISTANCE_CM (a wall behind the target) is left out of the average,
+  // not folded in: 20 cm and 60 cm must not average to a phantom target at 40 cm (or at 30).
+  queue({60}); CHECK(readDistanceOnce() == 60);
+  queue({20, 60}); CHECK(readDistanceAvg(2) == 20);
+  queue({MAX_DISTANCE_CM, MAX_DISTANCE_CM + 1}); CHECK(readDistanceAvg(2) == MAX_DISTANCE_CM);
+  queue({MAX_DISTANCE_CM + 1, 90}); CHECK(readDistanceAvg(2) == NONE);
 
   // An echo back within 58 us reads as 0 cm. That is the HC-SR04 ringing (or the sensor touching
   // something), not a target, so it must never count, alone or averaged with a real reading.
