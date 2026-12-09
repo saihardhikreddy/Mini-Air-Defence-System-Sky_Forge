@@ -66,6 +66,11 @@ All primary system code is structured neatly inside the [Source Codes](Source%20
   ```bash
   g++ -std=c++17 -Wall -I tests/host -o turret-tests tests/host/test_turret.cpp && ./turret-tests
   ```
+* 🧪 **[tests/radar](tests/radar)**:
+  Tests for the radar sketch, also run by CI. `Sky_Forge_Radar.pde` is turned into Java and compiled against stand-in Processing classes, then the tests feed it the firmware's serial lines: `scan` lines move the radar (`d=0` shows as out of range), every other line is ignored, and the port picker prefers the Arduino over `COM1`, `/dev/ttyS0` or a Bluetooth port. Needs a JDK and Python 3:
+  ```bash
+  sh tests/radar/run.sh
+  ```
 
 ---
 

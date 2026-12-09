@@ -13,3 +13,14 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Werror -I tests/host -o turret-tests tests/host/test_turret.cpp
           ./turret-tests
+
+  radar-sketch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Compile the radar sketch with stand-in Processing classes and test its serial parser
+        run: sh tests/radar/run.sh

@@ -1,0 +1,64 @@
+import processing.serial.Serial;
+
+// Checks the radar sketch's serial parser and port picker, compiled from the .pde by run.sh.
+public class RadarTest {
+  static int failures = 0;
+
+  static void check(boolean ok, String what) {
+    if (!ok) { System.out.println("FAIL " + what); failures++; }
+  }
+
+  static Sky_Forge_Radar.Reading feed(Sky_Forge_Radar radar, String line) {
+    Serial port = new Serial();
+    port.nextLine = line;
+    radar.serialEvent(port);
+    return radar.latest;
+  }
+
+  public static void main(String[] args) {
+    Sky_Forge_Radar radar = new Sky_Forge_Radar();
+    Sky_Forge_Radar.Reading r;
+
+    // Nothing in range until the first reading
+    check(radar.latest.angle == 0 && radar.latest.distance == radar.RANGE_CM, "starts empty");
+
+    // A target line, with the Arduino's \r\n ending
+    r = feed(radar, "scan a=90 d=15\r\n");
+    check(r.angle == 90 && r.distance == 15, "scan a=90 d=15 -> 90 deg, 15 cm");
+
+    // d=0 is the Arduino's "nothing in range": shown at the edge, not as a 0 cm target
+    r = feed(radar, "scan a=45 d=0\r\n");
+    check(r.angle == 45 && r.distance == radar.RANGE_CM, "d=0 -> out of range");
+    r = feed(radar, "scan a=46 d=99\r\n");
+    check(r.distance == radar.RANGE_CM, "past RANGE_CM -> out of range");
+
+    // The firmware's other lines don't move the radar
+    Sky_Forge_Radar.Reading before = radar.latest;
+    for (String other : new String[] {
+        "angle=45 d1=31 d2=31 d3=31 -> d=31\r\n", "ENGAGE at angle 45 dist=20\r\n",
+        "Confirm dist=20\r\n", "FIRE!\r\n", "Auto Turret Ready (LED + Buzzer enabled)\r\n"}) {
+      check(feed(radar, other) == before, "ignores " + other.trim());
+    }
+    // A line cut short (no d=) or none at all is skipped, not a crash
+    check(feed(radar, "scan a=90\r\n") == before, "ignores a line without d=");
+    check(feed(radar, null) == before, "ignores no line");
+
+    // Port picking: the configured port, else a USB serial adapter, else the last listed
+    String[] ports = {"COM1", "COM3", "COM11"};
+    check("COM11".equals(radar.pickPort(ports, "COM11")), "keeps the configured port");
+    check("COM3".equals(radar.pickPort(new String[] {"COM1", "COM3"}, "COM11")), "else the last COM port");
+    check("/dev/ttyACM0".equals(radar.pickPort(new String[] {"/dev/ttyS0", "/dev/ttyACM0", "/dev/ttyS1"}, "COM11")),
+          "Linux: the Arduino, not ttyS0");
+    check("/dev/cu.usbmodem1101".equals(radar.pickPort(
+              new String[] {"/dev/cu.Bluetooth-Incoming-Port", "/dev/cu.usbmodem1101"}, "COM11")),
+          "macOS: the Arduino, not Bluetooth");
+    check(radar.pickPort(new String[0], "COM11") == null, "no ports -> null");
+
+    // setup() and draw() run (with no ports attached) without throwing
+    radar.setup();
+    radar.draw();
+
+    if (failures > 0) { System.out.println(failures + " check(s) failed"); System.exit(1); }
+    System.out.println("all radar checks passed");
+  }
+}
