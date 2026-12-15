@@ -111,6 +111,19 @@ int main() {
   out = engageWith(10);
   CHECK(out.find("FIRE!") != std::string::npos);
 
+  // millis() wraps to 0 (after ~49.7 days on the Nano). The cooldown is an unsigned difference,
+  // so it still holds across the wrap; "now > lastShotTime + COOLDOWN_MS" would overflow and
+  // either fire straight away or never again.
+  hasFired = true;
+  lastShotTime = (unsigned long)-200;   // a shot 200 ms before the wrap
+  fakeMillis = lastShotTime;
+  out = engageWith(15);
+  CHECK(out.find("Cooldown, not firing yet.") != std::string::npos);
+  fakeMillis = lastShotTime + COOLDOWN_MS + 1;   // past the wrap, and past the cooldown
+  CHECK(fakeMillis < lastShotTime);
+  out = engageWith(15);
+  CHECK(out.find("FIRE!") != std::string::npos);
+
   // The sweep turns round at both ends and visits each end once
   scanAngle = SCAN_MAX_ANGLE - SCAN_STEP;
   scanDir = +1;
