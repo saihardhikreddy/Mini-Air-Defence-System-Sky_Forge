@@ -94,28 +94,34 @@ void serialEvent(Serial port) {
   // Expected: "scan a=90 d=34"
   if (!line.startsWith("scan")) return;
 
-  try {
-    int aIndex = line.indexOf("a=");
-    int dIndex = line.indexOf("d=");
-
-    if (aIndex != -1 && dIndex != -1) {
-      String aStr = line.substring(aIndex + 2, line.indexOf(" ", aIndex));
-      String dStr = line.substring(dIndex + 2);
-
-      // Parse into locals and publish only finished values: serialEvent runs on the serial
-      // thread while draw() reads Angle and Distance, so the raw d=0 used to be visible for a
-      // frame before the clamp below, flashing a full-length red "target" and "Distance: 0 cm".
-      int a = int(aStr);
-      int d = int(dStr);
-
-      // The Arduino sends d=0 when nothing is in range.
-      if (d <= 0 || d > RANGE_CM) d = RANGE_CM;
-
-      latest = new Reading(a, d);
-    }
-  } catch(Exception e) {
-    println("Parser error: " + line);
+  // Fields are read by name, in any order. Processing's int() turns anything that isn't a number
+  // into 0, so serial noise such as "scan a=9? d=15" used to plot the target at 0 degrees, the
+  // wrong side of the screen. A field that isn't a plain whole number, or a bearing outside the
+  // servo's 0..180 sweep, now drops the line instead.
+  int a = -1, d = -1;
+  for (String tok : line.split(" ")) {
+    if (tok.startsWith("a=")) a = wholeNumber(tok.substring(2));
+    else if (tok.startsWith("d=")) d = wholeNumber(tok.substring(2));
   }
+  if (a < 0 || a > 180 || d < 0) {
+    if (line.contains("a=") && line.contains("d=")) println("Parser error: " + line);
+    return;
+  }
+
+  // The Arduino sends d=0 when nothing is in range.
+  if (d == 0 || d > RANGE_CM) d = RANGE_CM;
+
+  // Publish one finished reading: serialEvent runs on the serial thread while draw() reads it.
+  latest = new Reading(a, d);
+}
+
+// The value of a field like "90": digits only (at most 6), else -1.
+int wholeNumber(String s) {
+  if (s.length() == 0 || s.length() > 6) return -1;
+  for (int i = 0; i < s.length(); i++) {
+    if (s.charAt(i) < '0' || s.charAt(i) > '9') return -1;
+  }
+  return int(s);
 }
 
 // ================= VISUAL ELEMENTS =================

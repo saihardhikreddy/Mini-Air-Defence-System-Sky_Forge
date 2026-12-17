@@ -43,6 +43,18 @@ public class RadarTest {
     check(feed(radar, "scan a=90\r\n") == before, "ignores a line without d=");
     check(feed(radar, null) == before, "ignores no line");
 
+    // Serial noise in a field drops the line; it used to read as 0 and plot the target at 0 deg
+    for (String noisy : new String[] {
+        "scan a=9? d=15\r\n", "scan a= d=15\r\n", "scan a=-5 d=15\r\n", "scan a=190 d=15\r\n",
+        "scan a=90 d=1x5\r\n", "scan a=99999999999 d=15\r\n"}) {
+      check(feed(radar, noisy) == before, "ignores noisy " + noisy.trim());
+    }
+    // Fields in either order, and the sweep's end points
+    r = feed(radar, "scan d=12 a=120\r\n");
+    check(r.angle == 120 && r.distance == 12, "d before a -> 120 deg, 12 cm");
+    check(feed(radar, "scan a=0 d=5\r\n").angle == 0, "a=0 is a real bearing");
+    check(feed(radar, "scan a=180 d=5\r\n").angle == 180, "a=180 is a real bearing");
+
     // Port picking: the configured port, else a USB serial adapter, else the last listed
     String[] ports = {"COM1", "COM3", "COM11"};
     check("COM11".equals(radar.pickPort(ports, "COM11")), "keeps the configured port");
