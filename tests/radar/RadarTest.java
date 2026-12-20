@@ -66,6 +66,21 @@ public class RadarTest {
           "macOS: the Arduino, not Bluetooth");
     check(radar.pickPort(new String[0], "COM11") == null, "no ports -> null");
 
+    // A reading goes stale once the Arduino has been silent for SIGNAL_TIMEOUT_MS
+    check(!radar.signalLost(radar.new Reading(0, 40, -1), 99999), "no reading yet is not 'lost'");
+    radar.fakeMillis = 1000;
+    feed(radar, "scan a=60 d=10\r\n");
+    check(radar.latest.at == 1000, "a reading records when it arrived");
+    radar.fakeMillis = 1000 + radar.SIGNAL_TIMEOUT_MS;
+    radar.draw();
+    check(!radar.SignalLost && radar.Distance == 10, "still live at the timeout");
+    radar.fakeMillis = 1001 + radar.SIGNAL_TIMEOUT_MS;
+    radar.draw();
+    check(radar.SignalLost && radar.Distance == radar.RANGE_CM, "silent past the timeout -> lost, target hidden");
+    feed(radar, "scan a=61 d=11\r\n");
+    radar.draw();
+    check(!radar.SignalLost && radar.Distance == 11, "a new reading brings it back");
+
     // setup() and draw() run (with no ports attached) without throwing
     radar.setup();
     radar.draw();

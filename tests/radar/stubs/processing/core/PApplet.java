@@ -8,6 +8,9 @@ public class PApplet {
   public int width = 1250, height = 700;
 
   public void size(int w, int h) { width = w; height = h; }
+  // millis(): settable here so tests can move the clock.
+  public int fakeMillis = 0;
+  public int millis() { return fakeMillis; }
   public void smooth() {}
   public PFont createFont(String name, float size) { return new PFont(); }
   public void textFont(PFont f) {}

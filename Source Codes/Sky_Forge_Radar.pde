@@ -13,9 +13,17 @@ float pxPerCm() { return (height - height * 0.1666) / RANGE_CM; }
 // target flashed at the wrong bearing for a frame. Now each reading is one object, swapped in whole.
 class Reading {
   final int angle, distance;
-  Reading(int angle, int distance) { this.angle = angle; this.distance = distance; }
+  final int at;  // millis() when it arrived; -1 for the placeholder before the first reading
+  Reading(int angle, int distance, int at) { this.angle = angle; this.distance = distance; this.at = at; }
 }
-volatile Reading latest = new Reading(0, RANGE_CM);  // nothing in range until the first reading
+volatile Reading latest = new Reading(0, RANGE_CM, -1);  // nothing in range until the first reading
+
+// The Arduino sends a scan line every few ms; even a full engage (aim, confirm, fire, settle) is
+// under 1.5 s. Longer than this with no reading means the board reset or the cable came out.
+// The radar used to keep showing the last target, frozen, as if it were still there.
+final int SIGNAL_TIMEOUT_MS = 3000;
+boolean signalLost(Reading r, int now) { return r.at >= 0 && now - r.at > SIGNAL_TIMEOUT_MS; }
+boolean SignalLost = false;
 // This frame's copy of latest, taken once at the top of draw().
 int Angle = 0;
 int Distance = RANGE_CM;
@@ -70,7 +78,8 @@ String pickPort(String[] ports, String wanted) {
 void draw() {
   Reading r = latest;
   Angle = r.angle;
-  Distance = r.distance;
+  SignalLost = signalLost(r, millis());
+  Distance = SignalLost ? RANGE_CM : r.distance;  // no red line for a target we can't see any more
 
   noStroke();
   fill(0, 25);
@@ -112,7 +121,7 @@ void serialEvent(Serial port) {
   if (d == 0 || d > RANGE_CM) d = RANGE_CM;
 
   // Publish one finished reading: serialEvent runs on the serial thread while draw() reads it.
-  latest = new Reading(a, d);
+  latest = new Reading(a, d, millis());
 }
 
 // The value of a field like "90": digits only (at most 6), else -1.
@@ -203,7 +212,9 @@ void infoText() {
   textSize(30);
   text("Angle: " + Angle + " °", width - width * 0.48, height - height * 0.0277);
 
-  if (Distance < RANGE_CM) {
+  if (SignalLost) {
+    text("Distance: No signal", width - width * 0.26, height - height * 0.0277);
+  } else if (Distance < RANGE_CM) {
     text("Distance: " + Distance + " cm", width - width * 0.26, height - height * 0.0277);
   } else {
     text("Distance: Out of Range", width - width * 0.26, height - height * 0.0277);
