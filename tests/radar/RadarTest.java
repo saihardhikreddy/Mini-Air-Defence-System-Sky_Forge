@@ -84,6 +84,15 @@ public class RadarTest {
     // setup() and draw() run (with no ports attached) without throwing
     radar.setup();
     radar.draw();
+    check(radar.NoPort && radar.SignalLost, "no serial port -> 'No port', not 'Out of Range'");
+
+    // With a port that opens, the radar waits for readings as usual
+    Serial.ports = new String[] {"COM11"};
+    Sky_Forge_Radar live = new Sky_Forge_Radar();
+    live.setup();
+    live.draw();
+    check(!live.NoPort && !live.SignalLost, "an opened port is not 'No port'");
+    Serial.ports = new String[0];
 
     if (failures > 0) { System.out.println(failures + " check(s) failed"); System.exit(1); }
     System.out.println("all radar checks passed");

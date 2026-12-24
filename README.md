@@ -105,6 +105,8 @@ All primary system code is structured neatly inside the [Source Codes](Source%20
    (`COM11` by default; e.g. `/dev/ttyACM0` on Linux). If that port isn't found, the sketch prints the
    available ports and picks the first that looks like a USB serial adapter (`usbmodem`, `usbserial`,
    `ttyACM`, `ttyUSB`), or else the last one listed. Both sides talk at `115200` baud.
+   If no port could be opened the screen reads `Distance: No port`, and if the Arduino stops sending for
+   3 s it reads `Distance: No signal` and hides the last target.
 
 ### 🎛️ Tuning
 The behaviour is set by constants at the top of `Sky_Forge_Logic.ino`:

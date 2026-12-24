@@ -24,6 +24,9 @@ volatile Reading latest = new Reading(0, RANGE_CM, -1);  // nothing in range unt
 final int SIGNAL_TIMEOUT_MS = 3000;
 boolean signalLost(Reading r, int now) { return r.at >= 0 && now - r.at > SIGNAL_TIMEOUT_MS; }
 boolean SignalLost = false;
+// No serial port could be opened at all (none listed, or the open failed). The screen used to say
+// "Out of Range" forever, as if the radar were scanning an empty sky.
+boolean NoPort = false;
 // This frame's copy of latest, taken once at the top of draw().
 int Angle = 0;
 int Distance = RANGE_CM;
@@ -47,10 +50,12 @@ void setup() {
     portName = picked;
   }
 
+  NoPort = true;
   if (ports.length > 0) {
     try {
       myPort = new Serial(this, portName, 115200); 
       myPort.bufferUntil('\n');
+      NoPort = false;
       println("Successfully connected to serial port: " + portName);
     } catch (Exception e) {
       println("Failed to open serial port " + portName + ": " + e.getMessage());
@@ -78,7 +83,7 @@ String pickPort(String[] ports, String wanted) {
 void draw() {
   Reading r = latest;
   Angle = r.angle;
-  SignalLost = signalLost(r, millis());
+  SignalLost = NoPort || signalLost(r, millis());
   Distance = SignalLost ? RANGE_CM : r.distance;  // no red line for a target we can't see any more
 
   noStroke();
@@ -212,7 +217,9 @@ void infoText() {
   textSize(30);
   text("Angle: " + Angle + " °", width - width * 0.48, height - height * 0.0277);
 
-  if (SignalLost) {
+  if (NoPort) {
+    text("Distance: No port", width - width * 0.26, height - height * 0.0277);
+  } else if (SignalLost) {
     text("Distance: No signal", width - width * 0.26, height - height * 0.0277);
   } else if (Distance < RANGE_CM) {
     text("Distance: " + Distance + " cm", width - width * 0.26, height - height * 0.0277);
