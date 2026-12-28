@@ -124,6 +124,16 @@ long voteDistance(long d1, long d2, long d3) {
 
 
 
+// ---------- Aim angle for a radar angle ----------
+// The launcher points AIM_ANGLE_OFFSET degrees off the radar, kept inside the servo's 0-180.
+// setup() used to write scanAngle + AIM_ANGLE_OFFSET unclamped, so a negative offset sent the
+// aim servo a negative angle at power-up.
+int aimAngleFor(int radarAngle) {
+  return constrain(radarAngle + AIM_ANGLE_OFFSET, 0, 180);
+}
+
+
+
 // ---------- Smooth aim servo move ----------
 void smoothMoveServo(Servo &s, int fromA, int toA, int stepDelay = 2) {
   fromA = constrain(fromA, 0, 180);
@@ -156,7 +166,7 @@ void engageAtAngle(int angleDeg, long distanceCm) {
   delay(80);
 
   
-  int aimTarget = constrain(angleDeg + AIM_ANGLE_OFFSET, 0, 180);
+  int aimTarget = aimAngleFor(angleDeg);
   smoothMoveServo(servoAim, servoAim.read(), aimTarget, 2);
 
   
@@ -216,7 +226,7 @@ void setup() {
   servoTrigger.attach(SERVO_TRIGGER_PIN);
 
   servoRadar.write(scanAngle);
-  servoAim.write(scanAngle + AIM_ANGLE_OFFSET);
+  servoAim.write(aimAngleFor(scanAngle));
   servoTrigger.write(FIRE_REST_ANGLE);
 
   delay(500);

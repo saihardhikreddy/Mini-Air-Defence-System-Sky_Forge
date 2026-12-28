@@ -53,9 +53,16 @@ int main() {
   CHECK(voteDistance(30, 30 - VOTE_AGREE_CM, NONE) == 30 - (VOTE_AGREE_CM + 1) / 2);
   CHECK(voteDistance(30, 30 - VOTE_AGREE_CM - 1, NONE) == NONE);
 
+  // aimAngleFor keeps the launcher inside the servo's range at both ends of the sweep
+  for (int a = SCAN_MIN_ANGLE; a <= SCAN_MAX_ANGLE; a += SCAN_STEP) {
+    CHECK(aimAngleFor(a) >= 0 && aimAngleFor(a) <= 180);
+    if (a + AIM_ANGLE_OFFSET >= 0 && a + AIM_ANGLE_OFFSET <= 180) CHECK(aimAngleFor(a) == a + AIM_ANGLE_OFFSET);
+  }
+
   // One sweep step with nothing in front: no engagement, and SAMPLES_PER_READ echoes per reading
   setup();
   Serial.take();
+  CHECK(servoAim.read() == aimAngleFor(SCAN_MIN_ANGLE));  // power-up aim matches the first scan angle
   pulses = 0;
   echoes.clear();
   loop();
