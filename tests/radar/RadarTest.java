@@ -92,6 +92,13 @@ public class RadarTest {
     live.setup();
     live.draw();
     check(!live.NoPort && !live.SignalLost, "an opened port is not 'No port'");
+    check(!live.NoData, "no data yet is fine right after start");
+    live.fakeMillis = live.SIGNAL_TIMEOUT_MS + 1;
+    live.draw();
+    check(live.NoData && live.Distance == live.RANGE_CM, "an open port that never sends -> 'No data'");
+    feed(live, "scan a=90 d=20\r\n");
+    live.draw();
+    check(!live.NoData && live.Distance == 20, "the first reading clears 'No data'");
     Serial.ports = new String[0];
 
     if (failures > 0) { System.out.println(failures + " check(s) failed"); System.exit(1); }

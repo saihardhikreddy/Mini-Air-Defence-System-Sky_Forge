@@ -27,6 +27,11 @@ boolean SignalLost = false;
 // No serial port could be opened at all (none listed, or the open failed). The screen used to say
 // "Out of Range" forever, as if the radar were scanning an empty sky.
 boolean NoPort = false;
+// The port opened but no reading has ever arrived, SIGNAL_TIMEOUT_MS after start: usually the
+// wrong port (pickPort's fallback is a guess) or a baud rate other than 115200. The screen used to
+// say "Out of Range" forever, as if the Arduino were scanning an empty sky.
+boolean noData(Reading r, int now) { return r.at < 0 && now > SIGNAL_TIMEOUT_MS; }
+boolean NoData = false;
 // This frame's copy of latest, taken once at the top of draw().
 int Angle = 0;
 int Distance = RANGE_CM;
@@ -84,6 +89,7 @@ void draw() {
   Reading r = latest;
   Angle = r.angle;
   SignalLost = NoPort || signalLost(r, millis());
+  NoData = !NoPort && noData(r, millis());
   Distance = SignalLost ? RANGE_CM : r.distance;  // no red line for a target we can't see any more
 
   noStroke();
@@ -219,6 +225,8 @@ void infoText() {
 
   if (NoPort) {
     text("Distance: No port", width - width * 0.26, height - height * 0.0277);
+  } else if (NoData) {
+    text("Distance: No data", width - width * 0.26, height - height * 0.0277);
   } else if (SignalLost) {
     text("Distance: No signal", width - width * 0.26, height - height * 0.0277);
   } else if (Distance < RANGE_CM) {
