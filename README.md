@@ -3,7 +3,8 @@
 
 [![Arduino](https://img.shields.io/badge/Microcontroller-Arduino%20Uno-00979D?style=for-the-badge&logo=Arduino&logoColor=white)](https://www.arduino.cc/)
 [![Processing](https://img.shields.io/badge/GUI-Processing%203-002E5D?style=for-the-badge&logo=processing&logoColor=white)](https://processing.org/)
-[![Status](https://img.shields.io/badge/Status-Fully%20Functional%20Prototype-4CAF50?style=for-the-badge)](https://github.com/)
+[![Status](https://img.shields.io/badge/Status-Fully%20Functional%20Prototype-4CAF50?style=for-the-badge)](Sky_forge%20working%20demo%20video.mp4)
+[![host-tests](https://img.shields.io/github/actions/workflow/status/saihardhikreddy/Mini-Air-Defence-System-Sky_Forge/host-tests.yml?branch=main&label=tests&style=for-the-badge)](https://github.com/saihardhikreddy/Mini-Air-Defence-System-Sky_Forge/actions/workflows/host-tests.yml)
 
 **Sky_Forge** is a cyber-physical defense system prototype designed to shield vulnerable civilian zones—such as schools, malls, hospitals, and municipal buildings—from low-altitude drone intrusions and unauthorized UAV activity. By utilizing real-time radar mapping and an automated "Sense-Think-Act" control loop, this system provides a cost-effective, localized safety canopy against close-range aerial threats.
 
